@@ -20,7 +20,7 @@ import { Title, MapWindow } from "./desktop/Chrome";
 import { Modes, Effects, Guide, Preferences } from "./desktop/Controls";
 import { dist } from "./gestures/engine";
 import "./style.css";
-import { Player } from "./desktop/Player";
+import { Player, preloadSong } from "./desktop/Player";
 const s = new Studio(),
   e = s.e;
 function Preview() {
@@ -73,7 +73,7 @@ function Preview() {
       />
       {s.kind ? (
         <>
-          {(e.mode === 2 || e.menu) && <Effects s={s} />}
+          {e.mode === 2 && <Effects s={s} />}
           {(s.error || s.calibrate > 0 || s.kind === "Simulation") && (
             <span className="badge">
               {s.error ||
@@ -162,7 +162,7 @@ function Bar({ full }: { full: () => void }) {
             </button>
           </>
         )}
-        {live && e.mode !== 2 && !e.menu && <Effects s={s} />}
+        {live && e.mode !== 2 && <Effects s={s} />}
         <button
           className="photo"
           title="Snapshot"
@@ -242,7 +242,6 @@ function App() {
         P("");
 
         L(false);
-        e.menu = false;
       }
     };
     window.addEventListener("keydown", key);
@@ -353,4 +352,47 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+async function boot() {
+  const root = document.getElementById("root")!;
+  const images = [
+    "aero.svg",
+    "map.svg",
+    "camera.svg",
+    "ear.png",
+    "muzzle.png",
+    "hearts.png",
+    "puppy.png",
+    "glasses.png",
+  ].map((name) => {
+    const img = new Image();
+    img.src = "/" + name;
+    return img.decode();
+  });
+  const start = () => createRoot(root).render(<App />);
+  const tasks = Promise.all([s.preload(), preloadSong(), ...images]);
+  let timer = 0;
+  try {
+    await Promise.race([
+      tasks,
+      new Promise((_, reject) => {
+        timer = window.setTimeout(reject, 90000);
+      }),
+    ]);
+    start();
+  } catch {
+    const splash = document.getElementById("startup")!;
+    splash.textContent = "Some assets couldn’t load.";
+    for (const [label, action] of [
+      ["Retry", () => location.reload()],
+      ["Continue anyway", start],
+    ] as const) {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.onclick = action;
+      splash.append(button);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+void boot();

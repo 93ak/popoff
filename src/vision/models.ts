@@ -44,29 +44,28 @@ export async function createModels() {
       minTrackingConfidence: 0.38,
     }),
   );
-  let face: FaceLandmarker | undefined;
+  const face = await load((delegate) =>
+    FaceLandmarker.createFromOptions(files, {
+      baseOptions: { delegate, modelAssetPath: "/face.task" },
+      runningMode: "VIDEO",
+    }),
+  ).catch((error) => {
+    hand.close();
+    throw error;
+  });
   return {
     async run(frame: ImageBitmap | HTMLVideoElement, t: number, need: boolean) {
       const hands = hand.detectForVideo(frame, t).landmarks;
-      if (need && !face)
-        face = await load((delegate) =>
-          FaceLandmarker.createFromOptions(files, {
-            baseOptions: { delegate, modelAssetPath: "/face.task" },
-            runningMode: "VIDEO",
-          }),
-        );
       return {
         hands,
         need,
-        face: need
-          ? face!.detectForVideo(frame, t).faceLandmarks[0]
-          : undefined,
+        face: need ? face.detectForVideo(frame, t).faceLandmarks[0] : undefined,
         t,
       };
     },
     close() {
       hand.close();
-      face?.close();
+      face.close();
     },
   };
 }

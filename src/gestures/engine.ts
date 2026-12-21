@@ -24,7 +24,7 @@ export const lost = (ms: number) => ms > 260;
 export function swipe(dx: number, dy: number, dt: number, s = 1) {
   return dt >= 12 &&
     dt < 420 &&
-    -dx > 0.135 / s &&
+    -dx > (dt <= 115 ? 0.08 : 0.135) / s &&
     Math.abs(dx) > 1.35 * Math.abs(dy) &&
     (Math.abs(dx) * 1000) / dt > 0.44 / s
     ? 1
@@ -116,7 +116,6 @@ export class Engine {
   change = -5000;
   mask = 0;
   cursor = 0;
-  menu = false;
   sensitivity = 1;
   manual = false;
   full = false;
@@ -140,7 +139,6 @@ export class Engine {
   private fired = false;
   private cooldown = 0;
   private strokeMin = Infinity;
-  private armed = true;
   private wide = 0;
   target = -1;
   private lastSweep = -Infinity;
@@ -150,17 +148,15 @@ export class Engine {
     this.target = -1;
   }
   get state() {
-    return this.menu
-      ? "MODE_SELECTION"
-      : this.mode === 2
-        ? "FACE_FILTER_MODE"
-        : this.mode === 1
-          ? "COLOR_FILTER_MODE"
-          : this.full
-            ? "POP_ART_FULLSCREEN"
-            : this.q.length
-              ? "POP_ART_MANIPULATING"
-              : "POP_ART_READY";
+    return this.mode === 2
+      ? "FACE_FILTER_MODE"
+      : this.mode === 1
+        ? "COLOR_FILTER_MODE"
+        : this.full
+          ? "POP_ART_FULLSCREEN"
+          : this.q.length
+            ? "POP_ART_MANIPULATING"
+            : "POP_ART_READY";
   }
   reset() {
     Object.assign(this, new Engine(), { sensitivity: this.sensitivity });
@@ -168,11 +164,9 @@ export class Engine {
   select(i: number) {
     this.cancelAim();
     this.mode = i;
-    this.menu = false;
     this.cursor = i === 2 ? this.mask : 0;
     this.clear();
     this.history = [];
-    this.armed = true;
     this.since = 0;
     this.pose = "";
   }
@@ -250,34 +244,18 @@ export class Engine {
     const aiming =
       this.mode === 2 &&
       this.circles &&
-      !this.menu &&
       !b &&
       (a?.pointingDown || (a?.pointing && pose !== "Pinch"));
     this.target = aiming ? (this.hitTest?.(raw[0][8]) ?? -1) : -1;
     if (this.target > 0) this.mask = this.cursor = this.target;
     const hold = t - this.since;
-    if (pose !== "Palm" && hold > 180) this.armed = true;
-    if (
-      pose === "Palm" &&
-      hold > 1100 &&
-      this.armed &&
-      Math.abs(this.velocity) < 0.25
-    ) {
-      if (this.mode === 2 && !this.circles) return;
-      this.menu = true;
-      this.cursor = this.mode;
-      this.armed = false;
-      this.history = [];
-    }
     if (!aiming && pose === "Pinch" && hold >= 85 && !this.fired) {
       this.fired = true;
-      if (this.menu) this.select(this.cursor);
-      else if (this.mode === 2 && this.circles) this.choose(this.cursor);
+      if (this.mode === 2 && this.circles) this.choose(this.cursor);
     }
     if (!aiming && pose === "Fist" && !b && hold > 320 && !this.fired) {
       this.fired = true;
       this.clear();
-      this.menu = false;
     }
     if (
       !b &&
@@ -300,7 +278,7 @@ export class Engine {
       // A rightward return starts a fresh stroke without spending the cooldown.
       if (this.cooldown) {
         this.strokeMin = Math.min(this.strokeMin, sample.p.x);
-        if (sample.p.x - this.strokeMin > 0.055) {
+        if (sample.p.x - this.strokeMin > 0.04) {
           this.cooldown = 0;
           this.history = [];
         }
@@ -320,12 +298,13 @@ export class Engine {
         const lead = sample.lead.x - prev.lead.x;
         if (
           elapsed <= 175 &&
-          Math.abs(travel) > 0.065 / s &&
+          Math.abs(travel) > 0.045 / s &&
           travel * lead > 0
         ) {
           d = swipe(lead, sample.lead.y - prev.lead.y, elapsed, s * 1.12);
         }
-        if (!d && elapsed >= 55)
+        // During a fast palm turn the fingertips can lag behind the wrist.
+        if (!d && (elapsed >= 55 || lead < -0.025))
           d = swipe(
             travel,
             sample.p.y - prev.p.y,
@@ -337,12 +316,11 @@ export class Engine {
       if (Math.abs(this.velocity) < 0.15 && dt > 160 && !d) this.cooldown = 0;
       if (Math.abs(this.velocity) > 0.4) this.since = t;
       if (d && t > this.locked && !this.cooldown) {
-        this.locked = t + 120;
+        this.locked = t + 50;
         this.strokeMin = sample.p.x;
         this.cooldown = 1;
         this.motion = "Left";
-        if (this.menu) this.cursor = (this.cursor + d + 3) % 3;
-        else this.advance(d, t);
+        this.advance(d, t);
       }
     } else {
       this.velocity = 0;
@@ -357,7 +335,7 @@ export class Engine {
         this.motion = width > this.separation ? "Apart" : "Together";
       this.separation = width;
     }
-    if (this.mode || this.manual || this.menu || this.full) return;
+    if (this.mode || this.manual || this.full) return;
     const next = b && quad(a.points, b.points);
     if (!next) {
       this.wide = 0;

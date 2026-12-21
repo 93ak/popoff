@@ -1,7 +1,21 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Play, Pause, Minus, Maximize2, SkipBack, Repeat } from "lucide-react";
+import {
+  Play,
+  Pause,
+  Minus,
+  Maximize2,
+  SkipBack,
+  Repeat,
+  Music2,
+} from "lucide-react";
 import song from "../../song audio.mp3";
 import "./player.css";
+let track = song;
+export async function preloadSong() {
+  const response = await fetch(song);
+  if (!response.ok) throw Error("Audio unavailable");
+  track = URL.createObjectURL(await response.blob());
+}
 
 const clock = (t: number) =>
   Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
@@ -27,7 +41,10 @@ export function Player() {
       const below = innerHeight - win.offsetTop - win.offsetHeight - 8;
       const bottom = below >= 96 && side < 180;
       setSpace({
-        inset: bottom || !win.offsetHeight ? 5 : Math.max(0, below + 8),
+        inset:
+          bottom || !win.offsetHeight || (side < 78 && below >= 34)
+            ? 5
+            : Math.max(0, below + 8),
         width: bottom
           ? Math.min(286, innerWidth - 12)
           : Math.max(88, Math.min(220, side)),
@@ -67,12 +84,12 @@ export function Player() {
       }
       style={{
         bottom: space.inset,
-        width: mini ? 68 : space.small ? 200 : space.width,
+        width: mini ? 78 : space.small ? 200 : space.width,
       }}
     >
       <audio
         ref={audio}
-        src={song}
+        src={track}
         loop={loop}
         preload="metadata"
         onLoadedMetadata={(ev) => setDuration(ev.currentTarget.duration)}
@@ -82,7 +99,11 @@ export function Player() {
         onError={() => setError(true)}
       />
       <div className="playerTitle">
-        <span>Media Player</span>
+        {mini ? (
+          <Music2 className="musicBadge" aria-label="Music player" />
+        ) : (
+          <span>Media Player</span>
+        )}
         <button
           title={mini ? "Expand player" : "Minimize player"}
           onClick={() => setCompact(!mini)}

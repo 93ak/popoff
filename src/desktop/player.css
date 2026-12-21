@@ -148,3 +148,28 @@
   border: 0;
   padding: 0;
 }
+.player.mini .musicBadge {
+  display: block;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  padding: 3px;
+  color: white;
+  fill: white;
+  background: linear-gradient(#9bf2ff, #268ade 48%, #064491 52%, #2cb9fc);
+  border: 1px solid #28548a;
+  box-shadow:
+    inset 0 0 2px white,
+    0 1px 1px #fff;
+}
+.player.mini .playerTitle {
+  gap: 2px;
+  padding: 0;
+}
+.player.mini .transport .playSong {
+  width: 27px;
+  height: 27px;
+}
+.player.mini {
+  padding: 2px;
+}

@@ -12,6 +12,22 @@ export class Studio {
   sim = simulation();
   simPointUntil = 0;
   tracker?: Tracker;
+  async preload() {
+    const tracker = new Tracker(
+      () => {},
+      () => {
+        this.error =
+          "Tracking unavailable. Manual effects are still available.";
+      },
+    );
+    try {
+      await tracker.preload();
+      this.tracker = tracker;
+    } catch (err) {
+      tracker.close();
+      throw err;
+    }
+  }
   kind = "";
   error = "";
   pending = false;
@@ -52,8 +68,7 @@ export class Studio {
     this.generation++;
     this.pending = false;
 
-    this.tracker?.close();
-    this.tracker = undefined;
+    this.tracker?.detach();
     this.source.stop();
     this.kind = "";
     this.ready = false;
@@ -61,7 +76,6 @@ export class Studio {
     this.face = [];
     this.e.hands = [];
     this.e.select(this.e.mode);
-    this.e.menu = false;
     this.error = "";
     this.notice = "";
     this.calibrate = 0;
@@ -86,39 +100,40 @@ export class Studio {
         (this.source.video.srcObject as MediaStream | null)
           ?.getVideoTracks()
           .forEach((t) => (t.onended = ended));
-        this.tracker = new Tracker(
-          ({ hands, face, t, need }) => {
-            if (n !== this.generation) return;
-            this.ready = true;
-            this.inferences++;
-            if (need) this.faceReady = true;
-            this.e.tick(
-              hands.map((h) => h.map(mirror)),
-              t,
-              this.canvas.width / this.canvas.height,
+        if (!this.tracker || this.tracker.stopped) {
+          this.error =
+            "Tracking unavailable. Manual effects are still available.";
+          return;
+        }
+        this.faceReady = true;
+        this.tracker.receive = ({ hands, face, t, need }) => {
+          if (n !== this.generation) return;
+          this.ready = true;
+          this.inferences++;
+          if (need) this.faceReady = true;
+          this.e.tick(
+            hands.map((h) => h.map(mirror)),
+            t,
+            this.canvas.width / this.canvas.height,
+          );
+          if (face) {
+            this.face = face.map((p, i) =>
+              this.face[i] ? blend(this.face[i], mirror(p), 0.65) : mirror(p),
             );
-            if (face) {
-              this.face = face.map((p, i) =>
-                this.face[i] ? blend(this.face[i], mirror(p), 0.65) : mirror(p),
+            this.seen = performance.now();
+          }
+          if (this.calibrate && hands.length === 2) {
+            if (t - this.calibrate > 700) {
+              this.e.sensitivity = Math.max(
+                0.8,
+                Math.min(1.3, 0.66 / Math.max(0.3, this.e.separation)),
               );
-              this.seen = performance.now();
+              this.calibrate = 0;
+              this.notice =
+                "Calibrated • " + Math.round(this.e.sensitivity * 100) + "%";
             }
-            if (this.calibrate && hands.length === 2) {
-              if (t - this.calibrate > 700) {
-                this.e.sensitivity = Math.max(
-                  0.8,
-                  Math.min(1.3, 0.66 / Math.max(0.3, this.e.separation)),
-                );
-                this.calibrate = 0;
-                this.notice =
-                  "Calibrated • " + Math.round(this.e.sensitivity * 100) + "%";
-              }
-            } else if (this.calibrate) this.calibrate = t;
-          },
-          () =>
-            (this.error =
-              "Tracking unavailable. Manual effects are still available."),
-        );
+          } else if (this.calibrate) this.calibrate = t;
+        };
       }
     } catch (err) {
       if (n !== this.generation) return;
@@ -173,9 +188,7 @@ export class Studio {
         v,
         t,
         e.mode === 2 || this.show,
-        (e.full || e.mode === 1 || e.menu ? [18, 30, 40] : [10, 20, 30])[
-          this.quality
-        ],
+        (e.full || e.mode === 1 ? [30, 45, 60] : [10, 20, 30])[this.quality],
       );
       if (t - this.seen > 240) this.face = [];
     }

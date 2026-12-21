@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Hand,
   Pointer,
   MoveHorizontal,
   Scan,
@@ -48,12 +47,10 @@ export function Modes({
   s,
   panel,
   openMap,
-  menu = false,
 }: {
   s: Studio;
   panel: (x: string) => void;
   openMap?: () => void;
-  menu?: boolean;
 }) {
   const e = s.e;
   return (
@@ -61,27 +58,23 @@ export function Modes({
       {modes.map((name, i) => (
         <button
           key={name}
-          aria-pressed={(menu ? e.cursor : e.mode) === i}
+          aria-pressed={e.mode === i}
           onClick={() => e.select(i)}
         >
           <ModeIcon i={i} />
           {name}
         </button>
       ))}
-      {!menu && (
-        <>
-          <div />
-          <button className="mapToggle" title="World Map" onClick={openMap}>
-            <Globe />
-          </button>
-          <button onClick={() => panel("Settings")} title="Settings">
-            <Settings />
-          </button>
-          <button title="Gesture guide" onClick={() => panel("Gesture Guide")}>
-            <HelpCircle fill="#298cdd" color="white" />
-          </button>
-        </>
-      )}
+      <div />
+      <button className="mapToggle" title="World Map" onClick={openMap}>
+        <Globe />
+      </button>
+      <button onClick={() => panel("Settings")} title="Settings">
+        <Settings />
+      </button>
+      <button title="Gesture guide" onClick={() => panel("Gesture Guide")}>
+        <HelpCircle fill="#298cdd" color="white" />
+      </button>
     </nav>
   );
 }
@@ -90,7 +83,7 @@ export function Effects({ s }: { s: Studio }) {
     ref = useRef<HTMLDivElement>(null),
     touch = useRef(0);
   useEffect(() => {
-    if (e.mode !== 2 || e.menu || !e.circles) return;
+    if (e.mode !== 2 || !e.circles) return;
     e.hitTest = (tip) => {
       const row = ref.current;
       if (!row || !e.circles || tip.y < 0.15 || tip.y > 1) return -1;
@@ -114,14 +107,7 @@ export function Effects({ s }: { s: Studio }) {
     return () => {
       e.hitTest = undefined;
     };
-  }, [s, e, e.mode, e.menu, e.circles]);
-  if (e.menu)
-    return (
-      <div className="selector">
-        <Modes s={s} panel={() => {}} menu />
-        Swipe left to browse • Pinch to choose • Fist to cancel
-      </div>
-    );
+  }, [s, e, e.mode, e.circles]);
   if (e.mode === 2 && !e.circles) return null;
   if (e.mode === 2)
     return (
@@ -251,11 +237,6 @@ export function Guide() {
           Pointer,
           "Face FX",
           "Point down at a circle with your other fingers curled to apply it instantly. The eye hides the circles. Use the crossed circle on the toolbar to clear the effect.",
-        ],
-        [
-          Hand,
-          "Switch modes",
-          "Hold one palm still for a second. Swipe left, then pinch. Close a fist to cancel.",
         ],
       ].map(([Icon, title, body]: any) => (
         <section key={title}>

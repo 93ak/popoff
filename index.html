@@ -5,9 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PopOff! Webcam Studio</title>
     <link rel="icon" href="/camera.svg" />
+    <style>
+      #startup {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        background: radial-gradient(
+          ellipse at 50% 80%,
+          #68d9e6,
+          #197fbd 57%,
+          #074878
+        );
+        color: white;
+        text-shadow: 0 1px 4px #134f75;
+        font:
+          17px "Segoe UI",
+          sans-serif;
+        text-align: center;
+      }
+      #startup i {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: conic-gradient(
+          #07428a,
+          #60efff,
+          #fff,
+          #58cdff,
+          #064898,
+          #40bfea,
+          #07428a
+        );
+        mask: radial-gradient(transparent 46%, black 49% 68%, transparent 71%);
+        animation: waitRing 0.9s linear infinite;
+      }
+      @keyframes waitRing {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      #startup button {
+        padding: 6px 16px;
+      }
+    </style>
   </head>
   <body style="margin: 0">
-    <div id="root"></div>
+    <div id="root">
+      <div id="startup" role="status">
+        <i></i><span>Please wait while the assets load</span>
+      </div>
+    </div>
     <script type="module" src="/src/App.tsx"></script>
   </body>
 </html>

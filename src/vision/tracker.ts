@@ -10,6 +10,25 @@ export class Tracker {
   private frameNumber = 0;
   private watch = 0;
   private source?: HTMLVideoElement;
+  private initialized?: () => void;
+  async preload() {
+    const worker = this.worker;
+    if (worker) {
+      await new Promise<void>((resolve) => {
+        this.initialized = resolve;
+        worker.postMessage({ init: true });
+      });
+      this.initialized = undefined;
+    }
+    if (!this.worker)
+      this.local = await (await import("./models")).createModels();
+  }
+  detach() {
+    this.source?.cancelVideoFrameCallback(this.watch);
+    this.source = undefined;
+    this.last = -1;
+    this.receive = () => {};
+  }
   private nextFrame = () => {
     this.frameNumber++;
     if (this.source && !this.stopped)
@@ -32,6 +51,10 @@ export class Tracker {
       ) {
         const w = (this.worker = new WorkerClass());
         w.onmessage = (e) => {
+          if (e.data.ready) {
+            this.initialized?.();
+            return;
+          }
           if (e.data.error) this.fallback();
           else {
             this.busy = false;
@@ -47,6 +70,7 @@ export class Tracker {
   fallback() {
     this.worker?.terminate();
     this.worker = undefined;
+    this.initialized?.();
     this.busy = false;
   }
   async step(v: HTMLVideoElement, t: number, need: boolean, hz: number) {

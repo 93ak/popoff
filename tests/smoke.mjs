@@ -20,7 +20,12 @@ try {
     if (["error", "warning"].includes(m.type()))
       console.log(m.text().slice(0, 180));
   });
-  await p.goto("http://127.0.0.1:5487");
+  let faces = 0;
+  p.context().on("request", (r) => {
+    if (r.url().endsWith("/face.task")) faces++;
+  });
+  await p.goto("http://127.0.0.1:5487", { waitUntil: "domcontentloaded" });
+  await p.locator("#startup").waitFor();
   const wait = (ms) => p.waitForTimeout(ms),
     shot = async (n) => {
       await wait(900);
@@ -28,11 +33,30 @@ try {
     },
     click = (t) => p.getByText(t, { exact: true }).last().click();
   await p.locator(".enable").waitFor();
+  assert.equal(faces, 1);
+  await p.setViewportSize({ width: 690, height: 310 });
+  await shot("land");
+  const studio = await p.locator(".studio").boundingBox();
+  const player = await p.locator(".player").boundingBox();
+  assert.ok(studio.width > 450 && studio.x + studio.width <= player.x);
+  await p.setViewportSize({ width: 1366, height: 768 });
   await shot(1);
   await p.locator(".enable").click();
   await p.locator(".status").filter({ hasText: "0 hands" }).waitFor();
   await click("Face FX");
   await p.locator(".status").filter({ hasText: "No face" }).waitFor();
+  assert.equal(faces, 1);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await shot("portrait");
+  assert.ok(
+    await p.locator("main").evaluate((m) => {
+      const rect = m.querySelector(".feed").getBoundingClientRect();
+      return (
+        rect.width >= m.clientWidth - 1 && rect.height >= m.clientHeight - 1
+      );
+    }),
+  );
+  await p.setViewportSize({ width: 1366, height: 768 });
   console.log(await p.locator(".studio").innerText());
   await shot(5);
   await p.getByTitle("Disable camera").click();

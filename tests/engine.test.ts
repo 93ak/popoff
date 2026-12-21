@@ -120,10 +120,10 @@ test("one change per continuous swipe", () => {
   for (let i = 0; i <= 12; i++) e.tick([palm(0.65 - i * 0.06)], i * 55, 16 / 9);
   assert.equal(e.color, 1);
 });
-test("held palm opens mode picker", () => {
+test("held palm leaves Pop Art active", () => {
   const e = new Engine();
   for (let i = 0; i < 25; i++) e.tick([palm(0)], i * 55, 16 / 9);
-  assert.equal(e.state, "MODE_SELECTION");
+  assert.equal(e.state, "POP_ART_READY");
 });
 test("pinch commits a browsed accessory once and release rearms", () => {
   const e = new Engine();
@@ -211,10 +211,17 @@ test("slow inference still recognizes a sweep and a stable point", () => {
   for (const t of [600, 860, 1120]) e.tick([finger], t, 16 / 9);
   assert.equal(e.mask, 2);
 });
-test("holding the side of the palm does not open the menu", () => {
-  const e = new Engine();
-  for (let t = 0; t < 1600; t += 60) e.tick([side(0.5)], t, 16 / 9);
-  assert.equal(e.menu, false);
+test("holding a palm leaves the next swipe available for filters", () => {
+  for (const hand of [palm, side]) {
+    const e = new Engine();
+    e.select(1);
+    for (let t = 0; t < 2000; t += 50) {
+      e.tick([hand(0.65)], t, 16 / 9);
+      assert.equal(e.state, "COLOR_FILTER_MODE");
+    }
+    e.tick([hand(0.4)], 2000, 16 / 9);
+    assert.equal(e.color, 1);
+  }
 });
 test("pointing across the carousel does not swipe and selects immediately", () => {
   const e = new Engine();
@@ -280,6 +287,25 @@ test("rightward return does not consume the next left swipe", () => {
   e.tick([side(0.28)], 180, 16 / 9);
   assert.equal(e.color, 1);
   assert.equal(e.motion, "Left");
+});
+test("short flicks advance on consecutive beats 90ms apart", () => {
+  const e = new Engine();
+  e.full = true;
+  e.fill = 1;
+  for (let i = 0; i < 5; i++) {
+    const t = 100 + i * 90;
+    e.tick([side(0.62)], t, 16 / 9);
+    e.tick([side(0.53)], t + 40, 16 / 9);
+    assert.equal(e.mode, 1);
+    assert.equal(e.color, i);
+  }
+});
+test("small hand jitters do not advance filters", () => {
+  const e = new Engine();
+  e.select(1);
+  for (let i = 0; i < 20; i++)
+    e.tick([side(i % 2 ? 0.46 : 0.5)], 100 + i * 33, 16 / 9);
+  assert.equal(e.color, 0);
 });
 test("five rapid swipes with no pause between returns", () => {
   const e = new Engine();

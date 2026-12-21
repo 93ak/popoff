@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="430" viewBox="0 0 550 430"><defs>
+<pattern id="blocks" width="130" height="94" patternUnits="userSpaceOnUse"><rect width="130" height="94" fill="#eae7dc"/><path stroke="#fff" stroke-width="7" fill="none" d="M0 0H130V94H0V0M40 0V94M0 47H130M98 47V94"/><path fill="#d8d5cf" d="M48 7h44v24H48zM6 58h25v30H6zM107 52h17v36h-17z"/></pattern></defs>
+<g transform="rotate(23 150 150)"><rect x="-300" y="-300" width="1200" height="1100" fill="url(#blocks)"/><path fill="#b4da91" d="M-100 56h130v120H-100zM136 100h116v130H136zM267 8h120v78H267z"/><ellipse cx="183" cy="159" rx="31" ry="23" fill="#86cdf7"/></g>
+<path d="M-30 385Q100 236 325 320T570 143" stroke="#8fd4fa" stroke-width="57" fill="none"/>
+<path d="M32 -10L274 450M-10 242L500 -5M-20 85L520 388" stroke="white" stroke-width="17" fill="none"/><path d="M32 -10L274 450M-10 242L500 -5M-20 85L520 388" stroke="#ffcf5f" stroke-width="10" fill="none"/>
+<g font-family="Arial" font-size="13" fill="#646971"><text x="28" y="60">West End</text><text x="57" y="268">Riverside</text><text x="256" y="80">Central Park</text><text x="42" y="390">Harbour</text></g>
+<g transform="translate(102 166)"><path d="M0 0Q-43 -59 0 -61Q43 -59 0 0" fill="#ed392a" stroke="#b32c14" stroke-width="2"/><circle cy="-40" r="9" fill="#951d17"/><text x="-39" y="19" stroke="white" stroke-width="4" paint-order="stroke" font-family="Arial" font-weight="bold">PopOff!</text></g></svg>

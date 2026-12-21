@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Local configuration and credentials
+.vercel/
+.env
+.env.*
+!.env.example
+*.local
+
+# Test output and local references
+coverage/
+playwright-report/
+test-results/
+*.webm
+.test*
+/audio player example.png
+
+# Logs and desktop metadata
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini

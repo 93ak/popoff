@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { preview } from "vite";
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 5487, strictPort: true },
+});
+const b = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || "msedge",
+  args: [
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+    "--enable-unsafe-swiftshader",
+  ],
+});
+try {
+  const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+  p.setDefaultTimeout(120000);
+  p.on("pageerror", (e) => console.log("error", e.message));
+  p.on("console", (m) => {
+    if (["error", "warning"].includes(m.type()))
+      console.log(m.text().slice(0, 180));
+  });
+  await p.goto("http://127.0.0.1:5487");
+  const wait = (ms) => p.waitForTimeout(ms),
+    shot = async (n) => {
+      await wait(900);
+      await p.screenshot({ path: ".test" + n + ".png" });
+    },
+    click = (t) => p.getByText(t, { exact: true }).last().click();
+  await p.locator(".enable").waitFor();
+  await shot(1);
+  await p.locator(".enable").click();
+  await p.locator(".status").filter({ hasText: "0 hands" }).waitFor();
+  await click("Face FX");
+  await p.locator(".status").filter({ hasText: "No face" }).waitFor();
+  console.log(await p.locator(".studio").innerText());
+  await shot(5);
+  await p.getByTitle("Disable camera").click();
+  await p.setViewportSize({ width: 390, height: 844 });
+  await click("Pop Art");
+  await shot(2);
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.locator("nav [title=Settings]").click();
+  await click("Simulate landmarks");
+  await click("Pop Art");
+  await shot(3);
+  await click("Drag corners");
+  const box = await p.locator(".feed").boundingBox();
+  async function drag(x, y, u, v) {
+    await p.mouse.move(box.x + x * box.width, box.y + y * box.height);
+    await p.mouse.down();
+    await p.mouse.move(box.x + u * box.width, box.y + v * box.height, {
+      steps: 4,
+    });
+    await p.mouse.up();
+  }
+  await drag(0.78, 0.21, 0.82, 0.86);
+  await drag(0.7, 0.8, 0.7, 0.2);
+  await shot("crossed");
+  await click("Drag corners");
+  await drag(0.3, 0.77, 0.22, 0.2);
+  await drag(0.7, 0.8, 0.78, 0.21);
+  await shot("ribbon");
+  await click("Fill frame");
+  await wait(700);
+  for (const name of [
+    "Jakarta",
+    "Melbourne",
+    "Nashville",
+    "Oslo",
+    "Rio de Janeiro",
+  ]) {
+    await p.getByTitle("Next", { exact: true }).click();
+    await p.waitForFunction(
+      (expected) =>
+        document.querySelector(".effects select")?.selectedOptions[0]
+          ?.textContent === expected,
+      name,
+    );
+  }
+  await shot("rio");
+  await p.getByTitle("Next", { exact: true }).click();
+  await p.getByTitle("Puppy").waitFor();
+  assert.equal(await p.locator(".carousel img").count(), 3);
+  const puppy = await p.getByTitle("Puppy").boundingBox();
+  const feed = await p.locator(".feed").boundingBox();
+  await p.mouse.move(puppy.x + puppy.width / 2, feed.y + feed.height * 0.55);
+  await p
+    .locator('button[title="Puppy"][aria-pressed="true"]')
+    .waitFor({ timeout: 8000 });
+  console.log("Point-and-hold selected Puppy without clicking");
+  await shot(4);
+  await p.getByTitle("Hearts", { exact: true }).click();
+  await shot("hearts");
+  await p.getByTitle("Glasses", { exact: true }).click();
+  await shot("glasses");
+  await p.getByTitle("Hide filter circles").click();
+  await p.locator(".carousel").waitFor({ state: "hidden", timeout: 3000 });
+  const a = p.waitForEvent("download");
+  await p.getByRole("button", { name: "Snapshot" }).click();
+  const d = await a;
+  assert.match(d.suggestedFilename(), /\.png$/);
+  await d.saveAs(".testcap.png");
+  assert.equal(await p.getByText("Record", { exact: true }).count(), 0);
+  console.log("All five grades, carousel and PNG passed");
+} finally {
+  await b.close();
+  server.httpServer.closeAllConnections();
+  server.httpServer.close();
+}

@@ -15,6 +15,12 @@ const b = await chromium.launch({
 try {
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
   p.setDefaultTimeout(120000);
+  await p.route("**/_vercel/insights/script.js*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: "window.analyticsLoaded = true",
+    }),
+  );
   p.on("pageerror", (e) => console.log("error", e.message));
   p.on("console", (m) => {
     if (["error", "warning"].includes(m.type()))
@@ -33,6 +39,9 @@ try {
     },
     click = (t) => p.getByText(t, { exact: true }).last().click();
   await p.locator(".enable").waitFor();
+  await p.waitForFunction(() => window.analyticsLoaded, null, {
+    timeout: 5000,
+  });
   assert.equal(faces, 1);
   await p.setViewportSize({ width: 690, height: 310 });
   await shot("land");
@@ -41,8 +50,21 @@ try {
   assert.ok(studio.width > 450 && studio.x + studio.width <= player.x);
   await p.setViewportSize({ width: 1366, height: 768 });
   await shot(1);
+  // A warmed tracker may finish between Playwright visibility polls.
+  await p.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const overlay = document.querySelector("main .trackingWait");
+      if (overlay?.getBoundingClientRect().height) {
+        window.sawTrackingOverlay = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.querySelector("main"), { childList: true });
+  });
   await p.locator(".enable").click();
   await p.locator(".status").filter({ hasText: "0 hands" }).waitFor();
+  assert.ok(await p.evaluate(() => window.sawTrackingOverlay));
+  assert.equal(await p.locator(".trackingWait").count(), 0);
   await click("Face FX");
   await p.locator(".status").filter({ hasText: "No face" }).waitFor();
   assert.equal(faces, 1);

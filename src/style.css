@@ -452,6 +452,19 @@ small svg.lucide {
   padding: 0;
   pointer-events: none;
 }
+.trackingWait {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: white;
+  font-size: clamp(14px, 3cqw, 19px);
+  text-shadow: 0 1px 3px #002846;
+  background: radial-gradient(ellipse at 50% 90%, #34accebd, #074878ed);
+}
 .carousel div {
   display: flex;
   align-items: center;

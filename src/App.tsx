@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { Analytics } from "@vercel/analytics/react";
 import { gsap } from "gsap";
 import {
   Eye,
@@ -24,6 +25,18 @@ import { Player, preloadSong } from "./desktop/Player";
 const s = new Studio(),
   e = s.e;
 function Preview() {
+  const generation = s.generation;
+  const warming = !!s.kind && !s.ready && !s.error;
+  useEffect(() => {
+    if (!warming) return;
+    // Let the overlay paint before synchronous mobile tracking can block the UI.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (generation === s.generation) s.previewPainted = true;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [warming, generation]);
   const ref = useRef<HTMLCanvasElement>(null),
     drag = useRef(-1);
   useEffect(() => {
@@ -73,7 +86,14 @@ function Preview() {
       />
       {s.kind ? (
         <>
-          {e.mode === 2 && <Effects s={s} />}
+          {warming ? (
+            <div className="trackingWait" role="status">
+              <i aria-hidden="true" />
+              Loading gesture tracking…
+            </div>
+          ) : (
+            e.mode === 2 && <Effects s={s} />
+          )}
           {(s.error || s.calibrate > 0 || s.kind === "Simulation") && (
             <span className="badge">
               {s.error ||
@@ -102,7 +122,7 @@ function Preview() {
               <em />
               <em />
             </div>
-            <h1>Your camera is off</h1>
+            <h1>{s.pending ? "Opening video…" : "Your camera is off"}</h1>
             <p>
               {s.error ||
                 [
@@ -205,7 +225,9 @@ function Bar({ full }: { full: () => void }) {
                       ? " • Face found"
                       : " • No face"
                   : "")
-              : "Loading tracking…")
+              : s.error
+                ? "Manual controls"
+                : "Starting…")
           : "Camera off"}
         <span />
         {s.hints && (
@@ -272,6 +294,7 @@ function App() {
   };
   return (
     <div className="desktop">
+      <Analytics />
       {hidden && (
         <button className="restore" onClick={launch}>
           <Camera />

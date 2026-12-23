@@ -53,6 +53,17 @@ export async function createModels() {
     hand.close();
     throw error;
   });
+  // Pay first-run initialization costs during the splash without camera access.
+  const blank =
+    typeof OffscreenCanvas === "function"
+      ? new OffscreenCanvas(256, 256)
+      : document.createElement("canvas");
+  try {
+    hand.detectForVideo(blank, 0);
+    face.detectForVideo(blank, 0);
+  } catch {
+    // Some browsers support video inputs but not canvas inputs.
+  }
   return {
     async run(frame: ImageBitmap | HTMLVideoElement, t: number, need: boolean) {
       const hands = hand.detectForVideo(frame, t).landmarks;

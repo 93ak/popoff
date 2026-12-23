@@ -61,6 +61,7 @@ export class Studio {
   canvas!: HTMLCanvasElement;
   paint = pixels();
   ready = false;
+  previewPainted = false;
   calibrate = 0;
   notice = "";
   generation = 0;
@@ -72,6 +73,7 @@ export class Studio {
     this.source.stop();
     this.kind = "";
     this.ready = false;
+    this.previewPainted = false;
     this.faceReady = false;
     this.face = [];
     this.e.hands = [];
@@ -155,7 +157,8 @@ export class Studio {
       c = this.canvas.getContext("2d")!,
       sim = this.kind === "Simulation",
       v = this.source.video;
-    if (!sim && v.readyState < 2) return;
+    if (!sim && (v.readyState < 2 || (!this.previewPainted && !this.error)))
+      return;
     const aspect = sim ? 16 / 9 : v.videoWidth / v.videoHeight,
       w = [640, 960, 1280][this.quality],
       h = Math.round(w / aspect / 2) * 2;
